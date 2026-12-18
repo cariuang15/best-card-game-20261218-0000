@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lantern Duel — a card duel of four lights</title>
+<style>
+  :root{
+    --ink:#f5ead2; --dim:#c9b48c; --gold:#f2c14e; --panel:rgba(24,16,38,.82);
+    --ember:#ff6b4a; --wave:#4aa8ff; --leaf:#58d68a; --star:#c792ff;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; user-select:none;}
+  html,body{height:100%; overflow:hidden; background:#0d0a1a; color:var(--ink);
+    font-family:Georgia,'Times New Roman',serif;}
+  #stage{position:fixed; inset:0; background:
+    radial-gradient(1100px 520px at 50% -8%, #3a2560 0%, transparent 60%),
+    radial-gradient(900px 500px at 50% 115%, #123a3a 0%, transparent 55%),
+    linear-gradient(180deg,#17102e 0%,#1d1438 45%,#0e2a2c 100%);}
+  .lantern{position:absolute; width:14px; height:20px; border-radius:45%;
+    background:radial-gradient(circle at 50% 45%, #ffe9a8, #f2a541 70%, #b85c1e);
+    box-shadow:0 0 26px 8px rgba(242,177,78,.45); animation:sway 5s ease-in-out infinite alternate;}
+  @keyframes sway{from{transform:translateY(-4px) rotate(-2deg)}to{transform:translateY(5px) rotate(2deg)}}
+  #table{position:absolute; left:50%; top:52%; transform:translate(-50%,-50%);
+    width:min(1060px,94vw); height:min(600px,86vh); border-radius:50%/46%;
+    background:radial-gradient(ellipse at 50% 42%, #2e6b5e 0%, #1e4d44 55%, #12332e 100%);
+    border:10px solid #5a3a22; box-shadow:inset 0 0 90px rgba(0,0,0,.55), 0 24px 60px rgba(0,0,0,.6);}
+  #table::after{content:""; position:absolute; inset:26px; border-radius:50%/46%;
+    border:2px dashed rgba(242,193,78,.35);}
+  .fighter{position:absolute; left:50%; transform:translateX(-50%); text-align:center; z-index:3;}
+  #foe{top:3.5%;} #hero{bottom:222px; transform:translateX(-50%) scale(.88);}
+  #table::before{content:"◆  ●  ▲  ★"; position:absolute; left:50%; top:47%;
+    transform:translate(-50%,-50%); font-size:64px; letter-spacing:.4em;
+    color:rgba(242,193,78,.16); white-space:nowrap;}
+  .portrait{width:86px; height:86px; margin:0 auto; border-radius:50%;
+    border:3px solid var(--gold); display:flex; align-items:center; justify-content:center;
+    font-size:44px; background:radial-gradient(circle at 50% 35%, #4a3178, #241543);
+    box-shadow:0 0 30px rgba(242,193,78,.35);}
+  #hero .portrait{background:radial-gradient(circle at 50% 35%, #175e63, #0b2f38);}
+  .name{font-size:21px; letter-spacing:.14em; margin-top:4px; text-shadow:0 2px 6px #000;}
+  .hpbar{width:280px; height:20px; margin:5px auto 0; border:2px solid rgba(245,234,210,.7);
+    border-radius:11px; background:rgba(0,0,0,.55); overflow:hidden; position:relative;}
+  .hpfill{height:100%; background:linear-gradient(90deg,#e2453c,#f28c4e); transition:width .55s ease;}
+  #hero .hpfill{background:linear-gradient(90deg,#2fae6e,#8fe388);}
+  .hptext{position:absolute; inset:0; font-size:14px; line-height:18px; font-weight:bold;
+    text-shadow:0 1px 3px #000;}
+  .badges{margin-top:5px; font-size:16px; min-height:20px;}
+  .badge{display:inline-block; padding:1px 10px; margin:0 3px; border-radius:10px;
+    background:rgba(0,0,0,.5); border:1px solid rgba(245,234,210,.45);}
+  #intent{position:absolute; top:26.5%; left:50%; transform:translateX(-50%); z-index:4;
+    background:var(--panel); border:2px solid var(--ember); border-radius:14px;
+    padding:7px 20px; font-size:19px; box-shadow:0 6px 22px rgba(0,0,0,.5);}
+  #intent b{color:var(--ember);}
+  #banner{position:absolute; top:38%; left:50%; transform:translate(-50%,-50%); z-index:6;
+    font-size:52px; letter-spacing:.1em; color:var(--gold); text-shadow:0 4px 18px #000;
+    opacity:0; pointer-events:none; white-space:nowrap;}
+  #banner.show{animation:bannerpop 1.5s ease forwards;}
+  @keyframes bannerpop{0%{opacity:0; transform:translate(-50%,-50%) scale(.7)}
+    18%{opacity:1; transform:translate(-50%,-50%) scale(1.06)}
+    30%{transform:translate(-50%,-50%) scale(1)} 78%{opacity:1} 100%{opacity:0}}
+  #log{position:absolute; left:18px; top:16px; width:300px; z-index:5; font-size:15px;
+    color:var(--dim); line-height:1.45; text-shadow:0 1px 4px #000;}
+  #log div:last-child{color:var(--ink); font-size:16px;}
+  #score{position:absolute; right:20px; top:14px; z-index:5; text-align:right;
+    font-size:17px; color:var(--dim); text-shadow:0 1px 4px #000; line-height:1.5;}
+  #score b{color:var(--gold); font-size:22px;}
+  #hand{position:absolute; bottom:2.2%; left:50%; transform:translateX(-50%); z-index:7;
+    display:flex; gap:14px; align-items:flex-end;}
+  .card{width:138px; height:196px; border-radius:14px; padding:10px 11px; cursor:pointer;
+    position:relative; color:#241543; background:linear-gradient(165deg,#fff6df,#f3dfae);
+    border:3px solid #8a6a2f; box-shadow:0 12px 26px rgba(0,0,0,.55);
+    transition:transform .18s ease, box-shadow .18s ease; animation:deal .45s ease backwards;}
+  @keyframes deal{from{transform:translateY(90px) rotate(6deg); opacity:0}to{transform:none; opacity:1}}
+  .card:hover{transform:translateY(-22px) scale(1.05); box-shadow:0 22px 38px rgba(0,0,0,.65);}
+  .card.unaffordable{filter:grayscale(.75) brightness(.72); cursor:not-allowed;}
+  .card.unaffordable:hover{transform:none;}
+  .card .cost{position:absolute; top:-13px; left:-13px; width:38px; height:38px; border-radius:50%;
+    background:radial-gradient(circle at 40% 35%,#ffe9a8,#f2a541); border:2px solid #8a6a2f;
+    font-size:21px; font-weight:bold; display:flex; align-items:center; justify-content:center;}
+  .card .suit{font-size:34px; text-align:center; line-height:1.15;}
+  .card .cname{font-size:17px; font-weight:bold; text-align:center; min-height:42px;}
+  .card .ctext{font-size:14.5px; text-align:center; line-height:1.35; color:#4a3a20;}
+  .card .big{font-size:30px; font-weight:bold; text-align:center;}
+  .card.ember{border-color:var(--ember);} .card.ember .suit{color:var(--ember);}
+  .card.wave{border-color:var(--wave);} .card.wave .suit{color:var(--wave);}
+  .card.leaf{border-color:var(--leaf);} .card.leaf .suit{color:#2fae6e;}
+  .card.star{border-color:var(--star);} .card.star .suit{color:#9a5fe0;}
+  .card.played{animation:fly .5s ease forwards;}
+  @keyframes fly{to{transform:translateY(-260px) scale(.55) rotate(-8deg); opacity:0}}
+  #energy{position:absolute; left:22px; bottom:22px; z-index:7; font-size:19px;}
+  #energy .orb{display:inline-block; width:26px; height:26px; margin-right:5px; border-radius:50%;
+    background:radial-gradient(circle at 40% 35%,#ffe9a8,#f2a541); border:2px solid #8a6a2f;
+    box-shadow:0 0 14px rgba(242,177,78,.7); vertical-align:middle;}
+  #energy .orb.spent{background:#3a3350; box-shadow:none;}
+  #endturn{position:absolute; right:26px; bottom:26px; z-index:7; cursor:pointer;
+    font-family:inherit; font-size:21px; letter-spacing:.08em; padding:14px 30px; border-radius:16px;
+    color:#241543; background:linear-gradient(180deg,#ffd97a,#f2a541); border:3px solid #8a6a2f;
+    box-shadow:0 10px 26px rgba(0,0,0,.55);}
+  #endturn:hover{filter:brightness(1.1);}
+  #endturn:disabled{filter:grayscale(.8) brightness(.7); cursor:wait;}
+  .screen{position:absolute; inset:0; z-index:10; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center; gap:14px;
+    background:radial-gradient(800px 480px at 50% 42%, rgba(58,37,96,.88), rgba(10,7,24,.94));}
+  .screen h1{font-size:84px; letter-spacing:.12em; color:var(--gold);
+    text-shadow:0 0 42px rgba(242,177,78,.65), 0 5px 0 #7a4d12;}
+  .screen h2{font-size:30px; font-weight:normal; color:var(--ink);}
+  .screen p{font-size:19px; color:var(--dim); max-width:760px; line-height:1.55;}
+  .screen .suits{font-size:40px; letter-spacing:.35em;}
+  .bigbtn{cursor:pointer; font-family:inherit; font-size:26px; letter-spacing:.1em;
+    padding:16px 52px; border-radius:18px; color:#241543; margin-top:10px;
+    background:linear-gradient(180deg,#ffd97a,#f2a541); border:3px solid #8a6a2f;
+    box-shadow:0 12px 32px rgba(0,0,0,.6);}
+  .bigbtn:hover{filter:brightness(1.12); transform:scale(1.04);}
+  .hidden{display:none !important;}
+  .floatnum{position:absolute; z-index:8; font-size:36px; font-weight:bold; pointer-events:none;
+    text-shadow:0 3px 8px #000; animation:floatup 1.1s ease forwards;}
+  @keyframes floatup{from{opacity:1; transform:translateY(0)}to{opacity:0; transform:translateY(-74px)}}
+  .shake{animation:shake .45s ease;}
+  @keyframes shake{20%{transform:translateX(calc(-50% - 9px))}45%{transform:translateX(calc(-50% + 8px))}
+    70%{transform:translateX(calc(-50% - 5px))}100%{transform:translateX(-50%)}}
+  #hint{position:absolute; bottom:64px; left:22px; z-index:5; width:300px;
+    font-size:15px; color:var(--dim); text-shadow:0 1px 4px #000; line-height:1.4;}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="table"></div>
+  <div id="log"></div>
+  <div id="score"></div>
+
+  <div class="fighter" id="foe">
+    <div class="portrait">🦊</div>
+    <div class="name">THE LANTERN FOX</div>
+    <div class="hpbar"><div class="hpfill" id="foehp"></div><div class="hptext" id="foehptext"></div></div>
+    <div class="badges" id="foebadges"></div>
+  </div>
+  <div id="intent"></div>
+  <div id="banner"></div>
+  <div id="hint"></div>
+
+  <div class="fighter" id="hero">
+    <div class="portrait">🏮</div>
+    <div class="badges" id="herobadges"></div>
+    <div class="hpbar"><div class="hpfill" id="herohp"></div><div class="hptext" id="herohptext"></div></div>
+    <div class="name">YOU · KEEPER OF LIGHTS</div>
+  </div>
+
+  <div id="energy"></div>
+  <div id="hand"></div>
+  <button id="endturn">END TURN ⏎</button>
+
+  <div class="screen" id="title">
+    <div class="suits"><span style="color:var(--ember)">◆</span><span style="color:var(--wave)">●</span><span style="color:var(--leaf)">▲</span><span style="color:var(--star)">★</span></div>
+    <h1>LANTERN DUEL</h1>
+    <h2>Outplay the Lantern Fox in a duel of four lights</h2>
+    <p>Play cards with your lanterns of energy. The Fox <b>shows its next move</b> —
+       shield its strike, race its heal, or burn it down first.<br>
+       Play two cards of the same light in one turn to strike a <b>Resonance</b> (+3 power).
+       Keys <b>1–5</b> play a card, <b>Space</b> ends your turn.</p>
+    <button class="bigbtn" id="startbtn">▶ &nbsp;BEGIN THE DUEL</button>
+  </div>
+
+  <div class="screen hidden" id="endscreen">
+    <h1 id="endtitle">VICTORY</h1>
+    <h2 id="endsub"></h2>
+    <p id="endstats"></p>
+    <button class="bigbtn" id="againbtn">↻ &nbsp;DUEL AGAIN</button>
+  </div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
